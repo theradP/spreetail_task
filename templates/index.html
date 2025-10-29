@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GMV Product Analysis Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .metric-card h3 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .metric-card p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+        .issue-badge {
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+        .issue-high { background-color: #dc3545; color: white; }
+        .issue-medium { background-color: #ffc107; color: black; }
+        .issue-low { background-color: #28a745; color: white; }
+        .performance-gauge {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+        .upload-section {
+            padding: 15px;
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        .upload-section:hover {
+            border-color: #667eea;
+            background-color: #f0f2ff;
+        }
+        .upload-section.dragover {
+            border-color: #667eea;
+            background-color: #e6f0ff;
+        }
+        .upload-status {
+            font-size: 0.9rem;
+        }
+        .upload-status .text-success {
+            color: #28a745 !important;
+        }
+        .upload-status .text-danger {
+            color: #dc3545 !important;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-chart-line me-2"></i>GMV Product Analysis Dashboard
+            </span>
+            <div>
+                <a href="/report" class="btn btn-outline-light me-2">
+                    <i class="fas fa-file-alt me-1"></i>Generate Report
+                </a>
+                <a href="/report/download" class="btn btn-outline-light">
+                    <i class="fas fa-download me-1"></i>Download JSON
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- File Upload Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h4><i class="fas fa-upload me-2"></i>Upload Data Files</h4>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="upload-section">
+                                <label class="form-label">Sales Data (CSV)</label>
+                                <input type="file" id="sales-upload" class="form-control" accept=".csv" data-file-type="sales_csv">
+                                <div class="upload-progress mt-2" id="sales-progress" style="display: none;">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="upload-status mt-2" id="sales-status"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="upload-section">
+                                <label class="form-label">Returns Data (CSV)</label>
+                                <input type="file" id="returns-upload" class="form-control" accept=".csv" data-file-type="returns_csv">
+                                <div class="upload-progress mt-2" id="returns-progress" style="display: none;">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="upload-status mt-2" id="returns-status"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="upload-section">
+                                <label class="form-label">Reviews Data (CSV)</label>
+                                <input type="file" id="reviews-upload" class="form-control" accept=".csv" data-file-type="reviews_csv">
+                                <div class="upload-progress mt-2" id="reviews-progress" style="display: none;">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="upload-status mt-2" id="reviews-status"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="upload-section">
+                                <label class="form-label">Dataset (JSON)</label>
+                                <input type="file" id="dataset-upload" class="form-control" accept=".json, .txt" data-file-type="dataset_json">
+                                <div class="upload-progress mt-2" id="dataset-progress" style="display: none;">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="upload-status mt-2" id="dataset-status"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12 text-center">
+                            <button class="btn btn-primary" id="reload-analysis-btn" onclick="reloadAnalysis()">
+                                <i class="fas fa-sync-alt me-2"></i>Reload Analysis
+                            </button>
+                            <div class="mt-2" id="reload-status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="row" id="summary-metrics">
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <h3 id="total-products">-</h3>
+                    <p><i class="fas fa-box me-2"></i>Total Products</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <h3 id="avg-performance">-</h3>
+                    <p><i class="fas fa-star me-2"></i>Avg Performance</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <h3 id="total-issues">-</h3>
+                    <p><i class="fas fa-exclamation-triangle me-2"></i>Total Issues</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <h3 id="worst-product">-</h3>
+                    <p><i class="fas fa-arrow-down me-2"></i>Worst Performer</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-chart-line me-2"></i>GMV Trends</h4>
+                    <div id="gmv-trends-chart"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-chart-bar me-2"></i>Product Comparison</h4>
+                    <div id="comparison-chart"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-chart-pie me-2"></i>Return Reasons</h4>
+                    <div id="returns-chart"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h4><i class="fas fa-smile me-2"></i>Review Sentiment</h4>
+                    <div id="sentiment-chart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="row">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h4><i class="fas fa-list me-2"></i>Product Analysis</h4>
+                    <div id="product-details">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                            <p>Loading product analysis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                // Load summary data
+                const analysisResponse = await fetch('/api/analysis');
+                const analysisData = await analysisResponse.json();
+                
+                if (!analysisData || !analysisData.summary || !analysisData.products || analysisData.products.length === 0) {
+                    throw new Error("Analysis data is empty or incomplete.");
+                }
+                // Update summary metrics
+                document.getElementById('total-products').textContent = analysisData.summary.total_products;
+                document.getElementById('avg-performance').textContent = analysisData.summary.avg_performance_score;
+                document.getElementById('total-issues').textContent = 
+                    Object.values(analysisData.summary.issue_counts).reduce((a, b) => a + b, 0);
+                document.getElementById('worst-product').textContent = 
+                    analysisData.summary.worst_performing?.product || 'N/A';
+
+                // Load chart data
+                const [gmvData, comparisonData, returnsData, sentimentData] = await Promise.all([
+                    fetch('/api/charts/gmv-trends').then(r => r.json()),
+                    fetch('/api/charts/comparison').then(r => r.json()),
+                    fetch('/api/charts/returns').then(r => r.json()),
+                    fetch('/api/charts/sentiment').then(r => r.json())
+                ]);
+
+                // Create charts
+                createGMVTrendsChart(gmvData);
+                createComparisonChart(comparisonData);
+                createReturnsChart(returnsData);
+                createSentimentChart(sentimentData);
+                createProductDetails(analysisData);
+
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                document.getElementById('product-details').innerHTML = 
+                    '<div class="alert alert-danger">No data found</div>';
+            }
+        }
+
+        function createGMVTrendsChart(data) {
+            const traces = data.trends.map(product => ({
+                x: product.weeks,
+                y: product.gmv,
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: product.product,
+                line: { width: 3 }
+            }));
+
+            const layout = {
+                title: 'GMV Trends by Week',
+                xaxis: { title: 'Week' },
+                yaxis: { title: 'GMV ($)' },
+                hovermode: 'closest'
+            };
+
+            Plotly.newPlot('gmv-trends-chart', traces, layout, {responsive: true});
+        }
+
+        function createComparisonChart(data) {
+            const products = data.comparison.map(p => p.product);
+            const ratings = data.comparison.map(p => p.avg_rating);
+            const returnRates = data.comparison.map(p => p.return_rate * 100);
+            const refundRates = data.comparison.map(p => p.refund_rate * 100);
+            const ratings_scaled = data.comparison.map(p => p.avg_rating * 2); 
+
+            const trace1 = {
+                x: products,
+                y: ratings,
+                type: 'bar',
+                name: 'Avg Rating',
+                yaxis: 'y2',
+                marker: { color: '#1f77b4' }
+            };
+
+            const trace2 = {
+                x: products,
+                y: returnRates,
+                type: 'bar',
+                name: 'Return Rate %',
+                yaxis: 'y2',
+                marker: { color: '#ff7f0e' }
+            };
+
+            const trace3 = {
+                x: products,
+                y: refundRates,
+                type: 'bar',
+                name: 'Refund Rate %',
+                yaxis: 'y2',
+                marker: { color: '#2ca02c' }
+            };
+
+            const layout = {
+                title: 'Product Metrics Comparison',
+                yaxis: { title: 'Rate (%)', side: 'left' },
+                barmode: 'group'
+            };
+
+            Plotly.newPlot('comparison-chart', [trace1, trace2, trace3], layout, {responsive: true});
+        }
+
+        function createReturnsChart(data) {
+            const returnReasons = {};
+            data.returns.forEach(item => {
+                if (!returnReasons[item.reason]) {
+                    returnReasons[item.reason] = 0;
+                }
+                returnReasons[item.reason] += item.count;
+            });
+
+            const labels = Object.keys(returnReasons);
+            const values = Object.values(returnReasons);
+
+            const trace = {
+                labels: labels,
+                values: values,
+                type: 'pie',
+                textinfo: 'label+percent',
+                textposition: 'outside'
+            };
+
+            const layout = {
+                title: 'Return Reasons Distribution',
+                showlegend: true
+            };
+
+            Plotly.newPlot('returns-chart', [trace], layout, {responsive: true});
+        }
+
+        function createSentimentChart(data) {
+            const products = data.sentiment.map(p => p.product);
+            const positive = data.sentiment.map(p => p.positive);
+            const neutral = data.sentiment.map(p => p.neutral);
+            const negative = data.sentiment.map(p => p.negative);
+
+            const trace1 = {
+                x: products,
+                y: positive,
+                type: 'bar',
+                name: 'Positive',
+                marker: { color: '#28a745' }
+            };
+
+            const trace2 = {
+                x: products,
+                y: neutral,
+                type: 'bar',
+                name: 'Neutral',
+                marker: { color: '#ffc107' }
+            };
+
+            const trace3 = {
+                x: products,
+                y: negative,
+                type: 'bar',
+                name: 'Negative',
+                marker: { color: '#dc3545' }
+            };
+
+            const layout = {
+                title: 'Review Sentiment by Product',
+                barmode: 'stack',
+                xaxis: { title: 'Product' },
+                yaxis: { title: 'Number of Reviews' }
+            };
+
+            Plotly.newPlot('sentiment-chart', [trace1, trace2, trace3], layout, {responsive: true});
+        }
+
+        function createProductDetails(analysisData) {
+            const productsHtml = analysisData.products.map(product => {
+                const issuesHtml = product.issues.map(issue => 
+                    `<span class="issue-badge issue-${issue.severity}">${issue.description}</span>`
+                ).join(' ');
+
+                const recommendationsHtml = product.recommendations.map(rec => 
+                    `<li><strong>${rec.category}:</strong> ${rec.action}</li>`
+                ).join('');
+
+                return `
+                    <div class="product-card">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5>${product.product} (${product.asin})</h5>
+                                <p><strong>Performance Score:</strong> ${product.performance_score}/100</p>
+                                <p><strong>Avg Rating:</strong> ${product.metrics.avg_rating}/5</p>
+                                <p><strong>Return Rate:</strong> ${(product.metrics.return_rate * 100).toFixed(1)}%</p>
+                                <p><strong>Total GMV:</strong> $${product.metrics.total_gmv.toLocaleString()}</p>
+                                <div class="mt-2">
+                                    <strong>Issues:</strong><br>
+                                    ${issuesHtml || '<span class="text-success">No major issues detected</span>'}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <h6>Recommendations:</h6>
+                                <ul class="small">
+                                    ${recommendationsHtml || '<li>No specific recommendations</li>'}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('product-details').innerHTML = productsHtml;
+        }
+
+        // File upload functionality
+        function setupFileUploads() {
+            const fileInputs = document.querySelectorAll('input[type="file"]');
+            fileInputs.forEach(input => {
+                const uploadSection = input.closest('.upload-section');
+                
+                // File input change handler
+                input.addEventListener('change', function(e) {
+                    if (e.target.files.length > 0) {
+                        uploadFile(e.target.dataset.fileType, e.target.files[0]);
+                    }
+                });
+                
+                // Drag and drop functionality
+                uploadSection.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    uploadSection.classList.add('dragover');
+                });
+                
+                uploadSection.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    uploadSection.classList.remove('dragover');
+                });
+                
+                uploadSection.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    uploadSection.classList.remove('dragover');
+                    
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        const file = files[0];
+                        const expectedType = input.dataset.fileType.includes('csv') ? 'csv' : 'json';
+                        const fileExtension = file.name.split('.').pop().toLowerCase();
+                        
+                        if (fileExtension === expectedType) {
+                            uploadFile(input.dataset.fileType, file);
+                        } else {
+                            const statusDiv = document.getElementById(input.dataset.fileType.replace('_csv', '-status').replace('_json', '-status'));
+                            statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-danger"></i> Wrong file type. Expected .${expectedType}`;
+                        }
+                    }
+                });
+                
+                // Click to upload
+                uploadSection.addEventListener('click', function(e) {
+                    if (e.target !== input) {
+                        input.click();
+                    }
+                });
+            });
+        }
+
+        async function uploadFile(fileType, file) {
+            const progressId = fileType.replace('_csv', '-progress').replace('_json', '-progress');
+            const statusId = fileType.replace('_csv', '-status').replace('_json', '-status');
+            
+            const progressDiv = document.getElementById(progressId);
+            const statusDiv = document.getElementById(statusId);
+            const progressBar = progressDiv.querySelector('.progress-bar');
+            
+            try {
+                // Show progress
+                progressDiv.style.display = 'block';
+                progressBar.style.width = '0%';
+                statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+                
+                // Create form data
+                const formData = new FormData();
+                formData.append('file_type', fileType);
+                formData.append('file', file);
+                
+                // Upload file
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    progressBar.style.width = '100%';
+                    progressBar.classList.add('bg-success');
+                    statusDiv.innerHTML = `<i class="fas fa-check text-success"></i> ${result.message}`;
+                    
+                    // Auto-reload analysis after successful upload
+                    // setTimeout(() => {
+                    //     reloadAnalysis();
+                    // }, 1000);
+                } else {
+                    progressBar.classList.add('bg-danger');
+                    statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-danger"></i> ${result.error}`;
+                    
+                    // Show suggestions if available
+                    if (result.suggestions) {
+                        const suggestions = Object.entries(result.suggestions)
+                            .map(([missing, suggestions]) => 
+                                `${missing}: try ${suggestions.join(', ')}`
+                            ).join('<br>');
+                        statusDiv.innerHTML += `<br><small>Suggestions: ${suggestions}</small>`;
+                    }
+                }
+                
+            } catch (error) {
+                progressBar.classList.add('bg-danger');
+                statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-danger"></i> Upload failed: ${error.message}`;
+            }
+        }
+
+        async function reloadAnalysis() {
+            const reloadBtn = document.getElementById('reload-analysis-btn');
+            const statusDiv = document.getElementById('reload-status');
+            
+            try {
+                reloadBtn.disabled = true;
+                reloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Reloading...';
+                statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reloading data...';
+                
+                const response = await fetch('/api/reload', {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    statusDiv.innerHTML = `<i class="fas fa-check text-success"></i> ${result.message}`;
+                    
+                    // Reload the entire dashboard
+                    await loadDashboard();
+                    clearUploadedFiles();
+                } else {
+                    statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-danger"></i> ${result.error}`;
+                }
+                
+            } catch (error) {
+                statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-danger"></i> Reload failed: ${error.message}`;
+            } finally {
+                reloadBtn.disabled = false;
+                reloadBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Reload Analysis';
+            }
+        }
+
+        // Load dashboard when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+            setupFileUploads();
+        });
+
+        function clearUploadedFiles() {
+    const fileInputs = document.querySelectorAll('input[type="file"]');
+    fileInputs.forEach(input => {
+        input.value = ''; // clear the selected file
+    });
+
+    const progressBars = document.querySelectorAll('.progress-bar');
+    progressBars.forEach(bar => {
+        bar.style.width = '0%';
+        bar.classList.remove('bg-success', 'bg-danger');
+    });
+
+    const progressDivs = document.querySelectorAll('.upload-progress');
+    progressDivs.forEach(div => {
+        div.style.display = 'none';
+    });
+
+    const statusDivs = document.querySelectorAll('.upload-status');
+    statusDivs.forEach(div => {
+        div.innerHTML = '';
+    });
+}
+
+    </script>
+</body>
+</html>
+
