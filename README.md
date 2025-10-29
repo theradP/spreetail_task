@@ -91,7 +91,6 @@ The application provides console output for:
 - Error messages and warnings
 
 ## Next Steps
-- Upload your data files to the `data/` directory
 - Access the dashboard to view analysis
 - Use the API endpoints to update product data
 - Generate reports via the web interface
